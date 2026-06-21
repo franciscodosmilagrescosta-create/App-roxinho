@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Roxinho — Cartão Fidelidade</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root{
+    --acai-900:#2c1338;
+    --acai-700:#4a1d63;
+    --acai-500:#6e2c8e;
+    --morango-500:#e94f7c;
+    --morango-300:#ff8fa8;
+    --coco-100:#fdf6ec;
+    --coco-200:#f7ead4;
+    --lime-400:#b8d24a;
+    --ink:#241129;
+    --line: rgba(36,17,41,0.12);
+    --shadow: 0 12px 30px -12px rgba(44,19,56,0.35);
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; height:100%;}
+  body{
+    background:
+      radial-gradient(circle at 15% -10%, var(--morango-300) 0%, transparent 45%),
+      radial-gradient(circle at 110% 10%, var(--lime-400) 0%, transparent 35%),
+      var(--coco-100);
+    color: var(--ink);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,h2,h3, .display{
+    font-family:'Fraunces', serif;
+    font-weight:800;
+    letter-spacing:-0.01em;
+  }
+  button{font-family:inherit; cursor:pointer;}
+  input, select{font-family:inherit;}
+
+  /* ---------- App shell ---------- */
+  #app{max-width:480px; margin:0 auto; min-height:100vh; position:relative; padding-bottom:40px;}
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px 8px;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand-mark{
+    width:38px; height:38px; border-radius:50%;
+    background: conic-gradient(from 200deg, var(--acai-700), var(--morango-500), var(--lime-400), var(--acai-700));
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: var(--shadow);
+  }
+  .brand-mark span{font-size:18px;}
+  .brand-name{font-family:'Fraunces',serif; font-weight:800; font-size:19px; color:var(--acai-900);}
+  .brand-sub{font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--morango-500); font-weight:600; margin-top:-2px;}
+
+  .mode-switch{
+    display:flex; gap:6px; background:rgba(255,255,255,0.6); padding:4px; border-radius:999px;
+    border:1px solid var(--line);
+  }
+  .mode-switch button{
+    border:none; background:transparent; padding:6px 12px; border-radius:999px;
+    font-size:12px; font-weight:600; color:var(--acai-700); opacity:.55;
+  }
+  .mode-switch button.active{background:var(--acai-900); color:white; opacity:1;}
+
+  .screen{padding: 8px 20px 20px;}
+  .hide{display:none !important;}
+
+  /* ---------- Cards ---------- */
+  .card{
+    background:white; border-radius:22px; padding:22px;
+    box-shadow: var(--shadow); border:1px solid rgba(255,255,255,0.6);
+    margin-bottom:16px;
+  }
+  .card-stamped{
+    position:relative; overflow:hidden;
+  }
+  .card-stamped::before{
+    content:""; position:absolute; top:-40px; right:-40px; width:140px; height:140px;
+    background: var(--lime-400); border-radius:50%; opacity:.18;
+  }
+
+  /* ---------- Auth ---------- */
+  .auth-hero{
+    text-align:center; padding: 18px 6px 6px;
+  }
+  .auth-hero .display{font-size:30px; color:var(--acai-900); line-height:1.05;}
+  .auth-hero p{color:var(--acai-700); opacity:.75; font-size:14px; margin-top:6px;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12px; font-weight:600; color:var(--acai-700); margin-bottom:6px; letter-spacing:.02em;}
+  .field input, .field select{
+    width:100%; padding:13px 14px; border-radius:12px; border:1.5px solid var(--line);
+    background: var(--coco-100); font-size:15px; color:var(--ink); outline:none;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .field input:focus, .field select:focus{ border-color: var(--morango-500); background:white;}
+
+  .btn{
+    width:100%; padding:14px 16px; border-radius:14px; border:none;
+    font-weight:700; font-size:15px; letter-spacing:.01em;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn-primary{ background: var(--acai-900); color:white; box-shadow: 0 10px 20px -8px rgba(44,19,56,0.5);}
+  .btn-primary:active{ transform: scale(.985); }
+  .btn-secondary{ background: var(--coco-200); color:var(--acai-900); }
+  .btn-ghost{ background:transparent; color:var(--acai-700); text-decoration:underline; font-size:13px; padding:8px;}
+  .btn-danger{ background: #fdeaea; color:#b3261e;}
+  .btn-sm{padding:9px 12px; font-size:13px; border-radius:10px; width:auto;}
+
+  .switch-link{ text-align:center; margin-top:6px; font-size:13.5px; color:var(--acai-700);}
+  .switch-link a{color:var(--morango-500); font-weight:700; cursor:pointer; text-decoration:none;}
+
+  .error-box{
+    background:#fdeaea; color:#b3261e; padding:10px 14px; border-radius:10px;
+    font-size:13px; margin-bottom:14px; font-weight:600;
+  }
+  .info-box{
+    background: var(--coco-200); color:var(--acai-900); padding:10px 14px; border-radius:10px;
+    font-size:13px; margin-bottom:14px;
+  }
+
+  /* ---------- Client dashboard ---------- */
+  .greet{ font-size:13px; color:var(--acai-700); opacity:.7; margin-bottom:2px;}
+  .greet-name{font-family:'Fraunces',serif; font-size:23px; font-weight:700; color:var(--acai-900);}
+
+  .points-hero{
+    background: linear-gradient(135deg, var(--acai-900), var(--acai-700) 60%, var(--morango-500) 130%);
+    color:white; border-radius:24px; padding:26px 22px; margin-bottom:16px;
+    box-shadow: var(--shadow); position:relative; overflow:hidden;
+  }
+  .points-hero::after{
+    content:""; position:absolute; bottom:-60px; left:-30px; width:160px; height:160px;
+    border-radius:50%; background: var(--lime-400); opacity:.15;
+  }
+  .points-label{font-size:11.5px; text-transform:uppercase; letter-spacing:.14em; opacity:.75; font-weight:600;}
+  .points-value{font-family:'Fraunces',serif; font-size:54px; font-weight:800; line-height:1; margin:6px 0 4px;}
+  .points-value sup{font-size:18px; font-weight:600; opacity:.7; margin-left:4px;}
+  .points-progress{ margin-top:16px; position:relative; z-index:1;}
+  .progress-track{ height:8px; background:rgba(255,255,255,0.22); border-radius:999px; overflow:hidden;}
+  .progress-fill{ height:100%; background: var(--lime-400); border-radius:999px; transition: width .4s ease;}
+  .progress-caption{font-size:12px; margin-top:7px; opacity:.85;}
+
+  .qr-wrap{
+    display:flex; flex-direction:column; align-items:center; padding:18px 0 6px;
+  }
+  .qr-box{
+    background:white; padding:14px; border-radius:18px; border:3px dashed var(--coco-200);
+  }
+  .qr-caption{font-size:12px; color:var(--acai-700); opacity:.65; margin-top:12px; text-align:center; max-width:260px;}
+  .client-code{
+    font-family:'Space Grotesk',monospace; font-weight:700; letter-spacing:.08em;
+    font-size:13px; color:var(--morango-500); margin-top:8px;
+  }
+
+  .section-title{
+    font-family:'Fraunces',serif; font-weight:700; font-size:17px; color:var(--acai-900);
+    margin: 4px 0 12px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .section-title .eyebrow{font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--morango-500); font-weight:700; font-family:'Space Grotesk',sans-serif;}
+
+  .reward-list{display:flex; flex-direction:column; gap:10px;}
+  .reward-item{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px; background: var(--coco-100); border-radius:14px; border:1px solid var(--line);
+  }
+  .reward-item.locked{opacity:.55;}
+  .reward-name{font-weight:700; font-size:14.5px; color:var(--acai-900);}
+  .reward-cost{font-size:12px; color:var(--morango-500); font-weight:600; margin-top:2px;}
+  .reward-btn{
+    padding:9px 14px; border-radius:999px; border:none; font-size:12.5px; font-weight:700;
+    background:var(--acai-900); color:white;
+  }
+  .reward-btn:disabled{ background: var(--line); color:var(--acai-700);}
+
+  .history-item{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 0; border-bottom:1px solid var(--line);
+  }
+  .history-item:last-child{border-bottom:none;}
+  .history-left{display:flex; align-items:center; gap:12px;}
+  .history-icon{
+    width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:17px; flex-shrink:0;
+  }
+  .history-icon.earn{background:#eef7df;}
+  .history-icon.redeem{background:#fde8ee;}
+  .history-title{font-size:13.5px; font-weight:700; color:var(--ink);}
+  .history-date{font-size:11.5px; color:var(--acai-700); opacity:.6;}
+  .history-amt{font-weight:700; font-size:14px;}
+  .history-amt.earn{color:#5c8a1f;}
+  .history-amt.redeem{color:var(--morango-500);}
+  .empty-state{ text-align:center; padding:24px 10px; color:var(--acai-700); opacity:.6; font-size:13.5px;}
+
+  /* ---------- Admin ---------- */
+  .admin-tabs{ display:flex; gap:8px; margin-bottom:16px; overflow-x:auto; padding-bottom:2px;}
+  .admin-tab{
+    flex-shrink:0; padding:9px 16px; border-radius:999px; border:1.5px solid var(--line);
+    background:white; font-size:13px; font-weight:600; color:var(--acai-700);
+  }
+  .admin-tab.active{background:var(--acai-900); color:white; border-color:var(--acai-900);}
+
+  #scanner-video{ width:100%; border-radius:16px; background:#000; display:block; aspect-ratio:1/1; object-fit:cover;}
+  .scan-frame{ position:relative; }
+  .scan-overlay{
+    position:absolute; inset:14px; border:3px solid var(--lime-400); border-radius:14px;
+    box-shadow: 0 0 0 999px rgba(0,0,0,0.25); pointer-events:none;
+  }
+  .scan-status{ text-align:center; font-size:13px; color:var(--acai-700); margin-top:12px; min-height:18px;}
+
+  .matched-client{
+    display:flex; align-items:center; gap:12px; padding:14px; background:var(--coco-100);
+    border-radius:14px; margin-top:14px; border:1px solid var(--line);
+  }
+  .matched-avatar{
+    width:44px; height:44px; border-radius:50%; background:var(--morango-500); color:white;
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-family:'Fraunces',serif;
+    flex-shrink:0; font-size:17px;
+  }
+  .matched-name{font-weight:700; font-size:14.5px;}
+  .matched-pts{font-size:12px; color:var(--acai-700); opacity:.7;}
+
+  table.client-table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  table.client-table th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--acai-700); opacity:.6; padding-bottom:8px; font-weight:700;
+  }
+  table.client-table td{ padding:10px 0; border-top:1px solid var(--line);}
+  .pill{ padding:3px 9px; border-radius:999px; background:var(--coco-200); font-size:11.5px; font-weight:700; color:var(--acai-900);}
+
+  .stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;}
+  .stat-card{ background:white; border-radius:16px; padding:16px; box-shadow:var(--shadow);}
+  .stat-num{font-family:'Fraunces',serif; font-size:26px; font-weight:800; color:var(--acai-900);}
+  .stat-label{font-size:11px; color:var(--acai-700); opacity:.65; text-transform:uppercase; letter-spacing:.07em; margin-top:2px;}
+
+  .bottom-nav{
+    position:sticky; bottom:0; left:0; right:0; background:rgba(253,246,236,0.92); backdrop-filter:blur(10px);
+    border-top:1px solid var(--line); display:flex; padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+    gap:4px; max-width:480px; margin:0 auto;
+  }
+  .nav-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px;
+    background:transparent; border:none; border-radius:12px; color:var(--acai-700); opacity:.5;
+  }
+  .nav-btn.active{ opacity:1; background: var(--coco-200);}
+  .nav-btn .icon{font-size:19px;}
+  .nav-btn .lbl{font-size:10px; font-weight:700;}
+
+  .modal-bg{
+    position:fixed; inset:0; background:rgba(44,19,56,0.55); display:flex; align-items:flex-end;
+    justify-content:center; z-index:50; backdrop-filter: blur(2px);
+  }
+  .modal-bg.center{align-items:center; padding:20px;}
+  .modal-card{
+    background:white; border-radius:24px 24px 0 0; padding:24px 22px calc(24px + env(safe-area-inset-bottom));
+    width:100%; max-width:480px; max-height:85vh; overflow-y:auto;
+  }
+  .modal-bg.center .modal-card{ border-radius:22px; max-width:380px;}
+  .modal-handle{ width:40px; height:4px; background:var(--line); border-radius:99px; margin:0 auto 16px;}
+
+  .toast{
+    position:fixed; top:18px; left:50%; transform:translateX(-50%); background:var(--acai-900); color:white;
+    padding:12px 20px; border-radius:999px; font-size:13.5px; font-weight:600; z-index:100; box-shadow:var(--shadow);
+    display:flex; align-items:center; gap:8px; max-width:90%;
+  }
+
+  .loading-spin{
+    width:18px; height:18px; border:2.5px solid rgba(255,255,255,0.3); border-top-color:white; border-radius:50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg);} }
+
+  .center-pad{ display:flex; align-items:center; justify-content:center; min-height:70vh; padding:20px;}
+
+  ::-webkit-scrollbar{width:0; height:0;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================
+   ROXINHO — Cartão Fidelidade (Sorveteria & Açaiteria)
+   1 ponto = R$1 gasto. Storage compartilhado via window.storage
+   ========================================================= */
+
+const STORE_PREFIX = 'roxinho';
+const DEFAULT_ADMIN_PASSWORD = 'acai2026'; // senha inicial — troque pelo painel em Configurações
+
+let state = {
+  view: 'loading',          // loading | client-auth | client-dash | admin-auth | admin
+  authedClientId: null,
+  authedAdmin: false,
+  adminTab: 'scan',         // scan | clients | rewards | settings
+  clients: {},               // id -> {id,name,phone,points,history:[],createdAt}
+  rewards: [],                // [{id,name,cost}]
+  adminPassword: null,
+  editingClientId: null,
+  editingRewardId: null,
+  toast: null,
+  scanMatch: null,            // matched client during scan
+  scanning: false,
+};
+
+let html5Stream = null;
+let scanLoopActive = false;
+
+// ---------- storage helpers ----------
+async function dbGet(key, shared=true){
+  try{
+    const r = await window.storage.get(key, shared);
+    return r ? JSON.parse(r.value) : null;
+  }catch(e){ return null; }
+}
+async function dbSet(key, value, shared=true){
+  try{
+    await window.storage.set(key, JSON.stringify(value), shared);
+    return true;
+  }catch(e){ return false; }
+}
+async function dbList(prefix, shared=true){
+  try{
+    const r = await window.storage.list(prefix, shared);
+    return r ? r.keys : [];
+  }catch(e){ return []; }
+}
+
+function uid(prefix='c'){
+  return prefix + '_' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4);
+}
+function shortCode(id){
+  return id.replace(/[^a-zA-Z0-9]/g,'').slice(-6).toUpperCase();
+}
+function fmtDate(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}) + ' · ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function initials(name){
+  return name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+function showToast(msg, icon=''){
+  state.toast = {msg, icon};
+  render();
+  setTimeout(()=>{ state.toast=null; render(); }, 2600);
+}
+
+// ---------- bootstrap data ----------
+async function loadAllData(){
+  const keys = await dbList('client:', true);
+  const clients = {};
+  for(const k of keys){
+    const c = await dbGet(k, true);
+    if(c) clients[c.id] = c;
+  }
+  state.clients = clients;
+
+  let rewards = await dbGet('rewards:list', true);
+  if(!rewards){
+    rewards = [
+      {id: uid('r'), name:'Casquinha simples grátis', cost:30},
+      {id: uid('r'), name:'Açaí 300ml grátis', cost:60},
+      {id: uid('r'), name:'Sundae especial grátis', cost:100},
+    ];
+    await dbSet('rewards:list', rewards, true);
+  }
+  state.rewards = rewards;
+
+  let adminPassword = await dbGet('settings:admin-password', true);
+  if(!adminPassword){
+    adminPassword = { value: DEFAULT_ADMIN_PASSWORD };
+    await dbSet('settings:admin-password', adminPassword, true);
+  }
+  state.adminPassword = adminPassword.value;
+
+  // restore session
+  const session = localStorageSafeGet('roxinho_session');
+  if(session){
+    if(session.type === 'client' && clients[session.id]){
+      state.authedClientId = session.id;
+      state.view = 'client-dash';
+    } else if(session.type === 'admin'){
+      state.authedAdmin = true;
+      state.view = 'admin';
+    } else {
+      state.view = 'client-auth';
+    }
+  } else {
+    state.view = 'client-auth';
+  }
+}
+
+// in-memory session fallback (no localStorage per artifact rules) -> use a module var + sessionStorage is also disallowed.
+// We keep session only in memory (resets on reload), which is acceptable for this kind of kiosk/demo app.
+let memSession = null;
+function localStorageSafeGet(){ return memSession; }
+function setSession(s){ memSession = s; }
+function clearSession(){ memSession = null; }
+
+async function saveClient(c){
+  state.clients[c.id] = c;
+  await dbSet('client:'+c.id, c, true);
+}
+async function saveRewards(){
+  await dbSet('rewards:list', state.rewards, true);
+}
+
+// ========================= RENDER =========================
+function render(){
+  const app = document.getElementById('app');
+  let html = '';
+
+  if(state.view === 'loading'){
+    html = renderLoading();
+  } else if(state.view === 'client-auth'){
+    html = renderClientAuth();
+  } else if(state.view === 'client-dash'){
+    html = renderClientDash();
+  } else if(state.view === 'admin-auth'){
+    html = renderAdminAuth();
+  } else if(state.view === 'admin'){
+    html = renderAdmin();
+  }
+
+  if(state.toast){
+    html += `<div class="toast">${state.toast.icon || '✓'} ${state.toast.msg}</div>`;
+  }
+
+  app.innerHTML = html;
+  attachHandlers();
+}
+
+function renderLoading(){
+  return `<div class="center-pad"><div class="loading-spin" style="border-top-color:var(--acai-900); border-color:rgba(110,44,142,0.25);"></div></div>`;
+}
+
+function topbar(activeMode){
+  return `
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><span>🍇</span></div>
+      <div>
+        <div class="brand-name">Roxinho</div>
+        <div class="brand-sub">sorveteria & açaiteria</div>
+      </div>
+    </div>
+    <div class="mode-switch">
+      <button data-go="client-auth" class="${activeMode==='client'?'active':''}">Cliente</button>
+      <button data-go="admin-entry" class="${activeMode==='admin'?'active':''}">Loja</button>
+    </div>
+  </div>`;
+}
+
+// ---------------- CLIENT AUTH ----------------
+function renderClientAuth(){
+  return `
+  ${topbar('client')}
+  <div class="screen">
+    <div class="card">
+      <div class="auth-hero">
+        <div class="display">Seu açaí de\u00a0\u00a0 sempre vale ponto</div>
+        <p>Digite seu nome e PIN para acessar ou criar seu cartão fidelidade digital.</p>
+      </div>
+      <div id="client-error"></div>
+      <div class="field">
+        <label>Seu nome</label>
+        <input id="cf-name" type="text" placeholder="Como podemos te chamar?">
+      </div>
+      <div class="field">
+        <label>PIN de 4 dígitos</label>
+        <input id="cf-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)">
+      </div>
+      <div class="field hide" id="cf-pin-confirm-field">
+        <label>Confirme o PIN</label>
+        <input id="cf-pin-confirm" type="password" inputmode="numeric" maxlength="4" placeholder="••••" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)">
+      </div>
+      <div class="info-box">Já é cliente? Use o mesmo nome e PIN do seu cadastro. Novo por aqui? Escolha um nome e crie um PIN — vamos guardar para você usar sempre.</div>
+      <button class="btn btn-primary" id="cf-continue">Entrar / Criar cartão</button>
+      <div class="switch-link" style="margin-top:14px;">
+        Você é da equipe? <a data-go="admin-entry">Acessar painel da loja</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ---------------- CLIENT DASHBOARD ----------------
+function renderClientDash(){
+  const c = state.clients[state.authedClientId];
+  if(!c){ state.view='client-auth'; setSession(null); return renderClientAuth(); }
+
+  const nextReward = [...state.rewards].sort((a,b)=>a.cost-b.cost).find(r=>r.cost > c.points);
+  const progressPct = nextReward ? Math.min(100, Math.round((c.points / nextReward.cost) * 100)) : 100;
+
+  const rewardsHtml = state.rewards.length ? state.rewards.map(r=>{
+    const locked = c.points < r.cost;
+    return `
+    <div class="reward-item ${locked?'locked':''}">
+      <div>
+        <div class="reward-name">${escapeHtml(r.name)}</div>
+        <div class="reward-cost">${r.cost} pontos</div>
+      </div>
+      <button class="reward-btn" data-redeem="${r.id}" ${locked?'disabled':''}>${locked?'Bloqueado':'Resgatar'}</button>
+    </div>`;
+  }).join('') : `<div class="empty-state">Nenhuma recompensa cadastrada ainda.</div>`;
+
+  const history = [...(c.history||[])].sort((a,b)=>b.ts-a.ts).slice(0,15);
+  const historyHtml = history.length ? history.map(h=>`
+    <div class="history-item">
+      <div class="history-left">
+        <div class="history-icon ${h.type}">${h.type==='earn'?'🛍️':'🎁'}</div>
+        <div>
+          <div class="history-title">${escapeHtml(h.label)}</div>
+          <div class="history-date">${fmtDate(h.ts)}</div>
+        </div>
+      </div>
+      <div class="history-amt ${h.type}">${h.type==='earn' ? '+'+h.amount : '−'+h.amount}</div>
+    </div>
+  `).join('') : `<div class="empty-state">Suas compras e resgates vão aparecer aqui.</div>`;
+
+  return `
+  ${topbar('client')}
+  <div class="screen">
+    <div class="greet">Olá,</div>
+    <div class="greet-name">${escapeHtml(c.name)} 👋</div>
+
+    <div class="points-hero">
+      <div class="points-label">Seu saldo</div>
+      <div class="points-value">${c.points}<sup>pontos</sup></div>
+      ${nextReward ? `
+      <div class="points-progress">
+        <div class="progress-track"><div class="progress-fill" style="width:${progressPct}%"></div></div>
+        <div class="progress-caption">Faltam ${nextReward.cost - c.points} pontos para "${escapeHtml(nextReward.name)}"</div>
+      </div>` : `<div class="progress-caption" style="margin-top:14px;">Você desbloqueou todas as recompensas! 🎉</div>`}
+    </div>
+
+    <div class="card">
+      <div class="qr-wrap">
+        <div class="qr-box" id="client-qr"></div>
+        <div class="qr-caption">Mostre este código no caixa para ganhar pontos a cada compra.</div>
+        <div class="client-code">#${shortCode(c.id)}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Recompensas <span class="eyebrow">trocar pontos</span></div>
+      <div class="reward-list">${rewardsHtml}</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Histórico <span class="eyebrow">últimas atividades</span></div>
+      <div>${historyHtml}</div>
+    </div>
+
+    <button class="btn btn-ghost" id="client-logout" style="margin-top:4px;">Sair da conta</button>
+  </div>`;
+}
+
+// ---------------- ADMIN AUTH ----------------
+function renderAdminAuth(){
+  return `
+  ${topbar('admin')}
+  <div class="screen">
+    <div class="card">
+      <div class="auth-hero">
+        <div class="display">Painel da loja</div>
+        <p>Acesso restrito à equipe Roxinho.</p>
+      </div>
+      <div id="admin-error"></div>
+      <div class="field">
+        <label>Senha de acesso</label>
+        <input id="admin-pass" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" id="admin-login">Entrar no painel</button>
+      <div class="switch-link" style="margin-top:14px;">
+        É cliente? <a data-go="client-auth">Voltar para o cartão fidelidade</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ---------------- ADMIN PANEL ----------------
+function renderAdmin(){
+  const tabs = [
+    {id:'scan', label:'Escanear'},
+    {id:'clients', label:'Clientes'},
+    {id:'rewards', label:'Recompensas'},
+    {id:'settings', label:'Configurações'},
+  ];
+  const tabsHtml = tabs.map(t=>`<button class="admin-tab ${state.adminTab===t.id?'active':''}" data-admintab="${t.id}">${t.label}</button>`).join('');
+
+  let body = '';
+  if(state.adminTab === 'scan') body = renderAdminScan();
+  if(state.adminTab === 'clients') body = renderAdminClients();
+  if(state.adminTab === 'rewards') body = renderAdminRewards();
+  if(state.adminTab === 'settings') body = renderAdminSettings();
+
+  const totalClients = Object.keys(state.clients).length;
+  const totalPointsIssued = Object.values(state.clients).reduce((s,c)=> s + (c.history||[]).filter(h=>h.type==='earn').reduce((a,h)=>a+h.amount,0), 0);
+
+  return `
+  ${topbar('admin')}
+  <div class="screen">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num">${totalClients}</div><div class="stat-label">Clientes</div></div>
+      <div class="stat-card"><div class="stat-num">${totalPointsIssued}</div><div class="stat-label">Pontos emitidos</div></div>
+    </div>
+    <div class="admin-tabs">${tabsHtml}</div>
+    ${body}
+    <button class="btn btn-ghost" id="admin-logout" style="margin-top:10px;">Sair do painel</button>
+  </div>`;
+}
+
+function renderAdminScan(){
+  const match = state.scanMatch;
+  return `
+  <div class="card">
+    <div class="section-title">Escanear cartão <span class="eyebrow">na hora da compra</span></div>
+    <div class="scan-frame">
+      <video id="scanner-video" playsinline muted></video>
+      ${state.scanning ? '<div class="scan-overlay"></div>' : ''}
+    </div>
+    <div class="scan-status" id="scan-status">${state.scanning ? 'Aponte para o QR code do cliente…' : 'Toque para ativar a câmera.'}</div>
+    ${!state.scanning ? `<button class="btn btn-secondary" id="start-scan" style="margin-top:10px;">Ativar câmera</button>` : `<button class="btn btn-ghost" id="stop-scan" style="margin-top:4px;">Parar câmera</button>`}
+
+    <div style="margin-top:16px; border-top:1px dashed var(--line); padding-top:14px;">
+      <div class="field" style="margin-bottom:10px;">
+        <label>Ou digite o código do cliente</label>
+        <input id="manual-code" type="text" placeholder="Ex: A1B2C3" style="text-transform:uppercase;">
+      </div>
+      <button class="btn btn-secondary btn-sm" id="manual-find">Buscar cliente</button>
+    </div>
+
+    ${match ? `
+      <div class="matched-client">
+        <div class="matched-avatar">${initials(match.name)}</div>
+        <div style="flex:1;">
+          <div class="matched-name">${escapeHtml(match.name)}</div>
+          <div class="matched-pts">${match.points} pontos atuais</div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:14px;">
+        <label>Valor da compra (R$)</label>
+        <input id="purchase-amount" type="number" min="0" step="0.01" placeholder="0,00" inputmode="decimal">
+      </div>
+      <button class="btn btn-primary" id="confirm-points">Creditar pontos</button>
+    ` : ''}
+  </div>`;
+}
+
+function renderAdminClients(){
+  const list = Object.values(state.clients).sort((a,b)=>b.points-a.points);
+  const rows = list.length ? list.map(c=>`
+    <tr>
+      <td>
+        <div style="font-weight:700;">${escapeHtml(c.name)}</div>
+        <div style="font-size:11.5px; color:var(--acai-700); opacity:.6;">#${shortCode(c.id)}</div>
+      </td>
+      <td><span class="pill">${c.points} pts</span></td>
+      <td style="text-align:right; white-space:nowrap;">
+        <button class="btn-sm" style="border-radius:10px; border:1.5px solid var(--line); background:white; font-weight:700; color:var(--acai-900);" data-editclient="${c.id}">Editar</button>
+      </td>
+    </tr>
+  `).join('') : '';
+
+  return `
+  <div class="card">
+    <div class="section-title">Todos os clientes <span class="eyebrow">${list.length} cadastrados</span></div>
+    ${list.length ? `
+    <table class="client-table">
+      <thead><tr><th>Cliente</th><th>Saldo</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>` : `<div class="empty-state">Nenhum cliente cadastrado ainda. Peça para o cliente criar o cartão fidelidade dele.</div>`}
+  </div>`;
+}
+
+function renderAdminRewards(){
+  const rows = state.rewards.map(r=>`
+    <div class="reward-item">
+      <div>
+        <div class="reward-name">${escapeHtml(r.name)}</div>
+        <div class="reward-cost">${r.cost} pontos</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-sm" style="border-radius:10px; border:1.5px solid var(--line); background:white; font-weight:700; color:var(--acai-900);" data-editreward="${r.id}">Editar</button>
+        <button class="btn-sm btn-danger" style="border-radius:10px; border:none; font-weight:700;" data-delreward="${r.id}">Remover</button>
+      </div>
+    </div>
+  `).join('');
+
+  return `
+  <div class="card">
+    <div class="section-title">Recompensas <span class="eyebrow">vitrine de trocas</span></div>
+    <div class="reward-list">${rows || '<div class="empty-state">Nenhuma recompensa cadastrada.</div>'}</div>
+  </div>
+  <div class="card">
+    <div class="section-title">Nova recompensa</div>
+    <div class="field">
+      <label>Nome</label>
+      <input id="new-reward-name" type="text" placeholder="Ex: Picolé grátis">
+    </div>
+    <div class="field">
+      <label>Custo em pontos</label>
+      <input id="new-reward-cost" type="number" min="1" placeholder="Ex: 40">
+    </div>
+    <button class="btn btn-primary" id="add-reward">Adicionar recompensa</button>
+  </div>`;
+}
+
+function renderAdminSettings(){
+  return `
+  <div class="card">
+    <div class="section-title">Senha do painel <span class="eyebrow">acesso da equipe</span></div>
+    <div id="settings-error"></div>
+    <div id="settings-success"></div>
+    <div class="field">
+      <label>Senha atual</label>
+      <input id="current-pass" type="password" placeholder="••••••••">
+    </div>
+    <div class="field">
+      <label>Nova senha</label>
+      <input id="new-pass" type="password" placeholder="Mínimo 4 caracteres">
+    </div>
+    <div class="field">
+      <label>Confirmar nova senha</label>
+      <input id="confirm-pass" type="password" placeholder="Repita a nova senha">
+    </div>
+    <button class="btn btn-primary" id="change-pass-btn">Salvar nova senha</button>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Regra de pontos <span class="eyebrow">atual</span></div>
+    <div class="info-box">5 pontos a cada R$ 100,00 em compras. (Para alterar essa regra, peça ajuste no código do app.)</div>
+  </div>`;
+}
+
+function escapeHtml(s){
+  return String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+// ========================= QR RENDER (client view) =========================
+function paintClientQr(){
+  const el = document.getElementById('client-qr');
+  if(!el) return;
+  el.innerHTML = '';
+  const c = state.clients[state.authedClientId];
+  if(!c) return;
+  new QRCode(el, {
+    text: 'ROXINHO:' + c.id,
+    width: 190,
+    height: 190,
+    colorDark: '#2c1338',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+}
+
+// ========================= SCANNER =========================
+async function startScanner(){
+  const video = document.getElementById('scanner-video');
+  if(!video) return;
+  const statusEl = document.getElementById('scan-status');
+
+  if(!window.isSecureContext){
+    if(statusEl) statusEl.textContent = '⚠️ A câmera só funciona em conexão segura (https://). Verifique o endereço do app.';
+    return;
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    if(statusEl) statusEl.textContent = '⚠️ Este navegador não suporta acesso à câmera. Tente abrir no Chrome (Android) ou Safari (iPhone).';
+    return;
+  }
+
+  try{
+    html5Stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    video.srcObject = html5Stream;
+    await video.play();
+    state.scanning = true;
+    scanLoopActive = true;
+    render();
+    requestAnimationFrame(scanLoop);
+  }catch(err){
+    let msg = 'Não foi possível acessar a câmera. Use o código manual abaixo.';
+    if(err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'){
+      msg = '🚫 Permissão de câmera negada. Vá nas configurações do navegador/celular e libere a câmera para este site, depois tente novamente.';
+    } else if(err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError'){
+      msg = '📵 Nenhuma câmera foi encontrada neste aparelho.';
+    } else if(err.name === 'NotReadableError' || err.name === 'TrackStartError'){
+      msg = '⚠️ A câmera está sendo usada por outro aplicativo. Feche outros apps que usam câmera e tente de novo.';
+    } else if(err.name === 'OverconstrainedError'){
+      msg = '⚠️ Não foi possível usar a câmera traseira. Tente novamente.';
+    }
+    if(statusEl) statusEl.textContent = msg;
+  }
+}
+function stopScanner(){
+  scanLoopActive = false;
+  if(html5Stream){
+    html5Stream.getTracks().forEach(t=>t.stop());
+    html5Stream = null;
+  }
+  state.scanning = false;
+  render();
+}
+function scanLoop(){
+  if(!scanLoopActive) return;
+  const video = document.getElementById('scanner-video');
+  if(!video || video.readyState !== video.HAVE_ENOUGH_DATA){
+    requestAnimationFrame(scanLoop);
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const imgData = ctx.getImageData(0,0,canvas.width, canvas.height);
+  const code = jsQR(imgData.data, imgData.width, imgData.height);
+  if(code && code.data && code.data.startsWith('ROXINHO:')){
+    const clientId = code.data.replace('ROXINHO:','');
+    const c = state.clients[clientId];
+    if(c){
+      stopScanner();
+      state.scanMatch = c;
+      showToast('Cliente encontrado: ' + c.name, '🔍');
+      render();
+      return;
+    }
+  }
+  requestAnimationFrame(scanLoop);
+}
+
+// ========================= EVENT HANDLERS =========================
+function attachHandlers(){
+  // top mode switch
+  document.querySelectorAll('[data-go]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const go = btn.getAttribute('data-go');
+      if(go === 'client-auth'){ state.view = 'client-auth'; render(); }
+      if(go === 'admin-entry'){ state.view = state.authedAdmin ? 'admin' : 'admin-auth'; render(); }
+    });
+  });
+
+  // ---- client auth ----
+  const cfNameInput = document.getElementById('cf-name');
+  if(cfNameInput){
+    cfNameInput.addEventListener('input', ()=>{
+      const normalized = cfNameInput.value.trim().toLowerCase();
+      const existing = normalized && Object.values(state.clients).find(c=>c.name.trim().toLowerCase() === normalized);
+      const confirmField = document.getElementById('cf-pin-confirm-field');
+      if(normalized && !existing){
+        confirmField.classList.remove('hide');
+      } else {
+        confirmField.classList.add('hide');
+      }
+    });
+  }
+
+  const cfContinue = document.getElementById('cf-continue');
+  if(cfContinue){
+    cfContinue.addEventListener('click', async ()=>{
+      const errBox = document.getElementById('client-error');
+      errBox.innerHTML = '';
+      const name = document.getElementById('cf-name').value.trim();
+      const pin = document.getElementById('cf-pin').value.trim();
+
+      if(!name){
+        errBox.innerHTML = `<div class="error-box">Digite seu nome para continuar.</div>`;
+        return;
+      }
+      if(!/^\d{4}$/.test(pin)){
+        errBox.innerHTML = `<div class="error-box">O PIN deve ter exatamente 4 números.</div>`;
+        return;
+      }
+
+      const normalized = name.toLowerCase();
+      let existing = Object.values(state.clients).find(c=>c.name.trim().toLowerCase() === normalized);
+
+      if(existing){
+        // nome já cadastrado: exige PIN correto para entrar
+        if(existing.pin !== pin){
+          errBox.innerHTML = `<div class="error-box">Esse nome já está cadastrado. Digite o PIN correto para entrar, ou use outro nome para criar um novo cartão.</div>`;
+          return;
+        }
+        state.authedClientId = existing.id;
+        setSession({type:'client', id: existing.id});
+        state.view = 'client-dash';
+        render();
+        setTimeout(paintClientQr, 30);
+        return;
+      }
+
+      // nome novo: exige confirmação do PIN antes de criar
+      const pinConfirm = document.getElementById('cf-pin-confirm').value.trim();
+      if(pinConfirm !== pin){
+        errBox.innerHTML = `<div class="error-box">Os dois PINs digitados são diferentes. Digite o mesmo número nos dois campos.</div>`;
+        return;
+      }
+
+      cfContinue.innerHTML = `<div class="loading-spin"></div>`;
+      const newClient = {
+        id: uid('client'),
+        name,
+        pin,
+        points: 0,
+        history: [],
+        createdAt: Date.now()
+      };
+      await saveClient(newClient);
+      state.authedClientId = newClient.id;
+      setSession({type:'client', id: newClient.id});
+      state.view = 'client-dash';
+      showToast('Cartão fidelidade criado!', '🎉');
+      render();
+      setTimeout(paintClientQr, 30);
+    });
+  }
+
+  // ---- client dash ----
+  const qrEl = document.getElementById('client-qr');
+  if(qrEl) paintClientQr();
+
+  const logoutBtn = document.getElementById('client-logout');
+  if(logoutBtn){
+    logoutBtn.addEventListener('click', ()=>{
+      state.authedClientId = null;
+      clearSession();
+      state.view = 'client-auth';
+      render();
+    });
+  }
+
+  document.querySelectorAll('[data-redeem]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const rewardId = btn.getAttribute('data-redeem');
+      const reward = state.rewards.find(r=>r.id===rewardId);
+      const c = state.clients[state.authedClientId];
+      if(!reward || !c || c.points < reward.cost) return;
+      openConfirmModal(
+        'Resgatar recompensa',
+        `Trocar ${reward.cost} pontos por "${reward.name}"? Mostre a tela de confirmação para a equipe.`,
+        async ()=>{
+          c.points -= reward.cost;
+          c.history = c.history || [];
+          c.history.push({type:'redeem', label: reward.name, amount: reward.cost, ts: Date.now()});
+          await saveClient(c);
+          closeModal();
+          showToast('Recompensa resgatada!', '🎁');
+          render();
+        }
+      );
+    });
+  });
+
+  // ---- admin auth ----
+  const adminLoginBtn = document.getElementById('admin-login');
+  if(adminLoginBtn){
+    adminLoginBtn.addEventListener('click', ()=>{
+      const pass = document.getElementById('admin-pass').value;
+      const errBox = document.getElementById('admin-error');
+      if(pass === state.adminPassword){
+        state.authedAdmin = true;
+        setSession({type:'admin'});
+        state.view = 'admin';
+        render();
+      } else {
+        errBox.innerHTML = `<div class="error-box">Senha incorreta. Tente novamente.</div>`;
+      }
+    });
+  }
+
+  // ---- admin nav ----
+  const adminLogout = document.getElementById('admin-logout');
+  if(adminLogout){
+    adminLogout.addEventListener('click', ()=>{
+      stopScanner();
+      state.authedAdmin = false;
+      clearSession();
+      state.scanMatch = null;
+      state.view = 'admin-auth';
+      render();
+    });
+  }
+  document.querySelectorAll('[data-admintab]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      stopScanner();
+      state.scanMatch = null;
+      state.adminTab = btn.getAttribute('data-admintab');
+      render();
+    });
+  });
+
+  // ---- scanner controls ----
+  const startScanBtn = document.getElementById('start-scan');
+  if(startScanBtn) startScanBtn.addEventListener('click', startScanner);
+  const stopScanBtn = document.getElementById('stop-scan');
+  if(stopScanBtn) stopScanBtn.addEventListener('click', stopScanner);
+
+  const manualFind = document.getElementById('manual-find');
+  if(manualFind){
+    manualFind.addEventListener('click', ()=>{
+      const code = document.getElementById('manual-code').value.trim().toUpperCase();
+      if(!code) return;
+      const match = Object.values(state.clients).find(c=>shortCode(c.id)===code);
+      const statusEl = document.getElementById('scan-status');
+      if(match){
+        stopScanner();
+        state.scanMatch = match;
+        render();
+      } else {
+        if(statusEl) statusEl.textContent = 'Nenhum cliente encontrado com esse código.';
+      }
+    });
+  }
+
+  const confirmPointsBtn = document.getElementById('confirm-points');
+  if(confirmPointsBtn){
+    confirmPointsBtn.addEventListener('click', async ()=>{
+      const amountInput = document.getElementById('purchase-amount');
+      const amount = parseFloat(amountInput.value);
+      if(!amount || amount <= 0){
+        amountInput.style.borderColor = '#b3261e';
+        return;
+      }
+      const points = Math.floor((amount / 100) * 5); // 5 pontos a cada R$100 gastos
+      const c = state.scanMatch;
+      c.points += points;
+      c.history = c.history || [];
+      c.history.push({type:'earn', label: `Compra de R$ ${amount.toFixed(2)}`, amount: points, ts: Date.now()});
+      confirmPointsBtn.innerHTML = `<div class="loading-spin"></div>`;
+      await saveClient(c);
+      state.scanMatch = null;
+      showToast(`+${points} pontos creditados!`, '✅');
+      render();
+    });
+  }
+
+  // ---- rewards admin ----
+  const addRewardBtn = document.getElementById('add-reward');
+  if(addRewardBtn){
+    addRewardBtn.addEventListener('click', async ()=>{
+      const name = document.getElementById('new-reward-name').value.trim();
+      const cost = parseInt(document.getElementById('new-reward-cost').value, 10);
+      if(!name || !cost || cost <= 0) return;
+      state.rewards.push({id: uid('r'), name, cost});
+      await saveRewards();
+      showToast('Recompensa adicionada', '🎁');
+      render();
+    });
+  }
+  document.querySelectorAll('[data-delreward]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.getAttribute('data-delreward');
+      state.rewards = state.rewards.filter(r=>r.id!==id);
+      await saveRewards();
+      render();
+    });
+  });
+  document.querySelectorAll('[data-editreward]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openEditRewardModal(btn.getAttribute('data-editreward')));
+  });
+  document.querySelectorAll('[data-editclient]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openEditClientModal(btn.getAttribute('data-editclient')));
+  });
+
+  // ---- settings: change password ----
+  const changePassBtn = document.getElementById('change-pass-btn');
+  if(changePassBtn){
+    changePassBtn.addEventListener('click', async ()=>{
+      const current = document.getElementById('current-pass').value;
+      const next = document.getElementById('new-pass').value;
+      const confirm = document.getElementById('confirm-pass').value;
+      const errBox = document.getElementById('settings-error');
+      const okBox = document.getElementById('settings-success');
+      errBox.innerHTML = ''; okBox.innerHTML = '';
+
+      if(current !== state.adminPassword){
+        errBox.innerHTML = `<div class="error-box">Senha atual incorreta.</div>`;
+        return;
+      }
+      if(next.length < 4){
+        errBox.innerHTML = `<div class="error-box">A nova senha deve ter pelo menos 4 caracteres.</div>`;
+        return;
+      }
+      if(next !== confirm){
+        errBox.innerHTML = `<div class="error-box">As senhas não coincidem.</div>`;
+        return;
+      }
+      changePassBtn.innerHTML = `<div class="loading-spin"></div>`;
+      state.adminPassword = next;
+      await dbSet('settings:admin-password', {value: next}, true);
+      showToast('Senha atualizada com sucesso', '🔒');
+      render();
+    });
+  }
+}
+
+// ---------------- edit client modal ----------------
+function openEditClientModal(clientId){
+  const c = state.clients[clientId];
+  if(!c) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-bg';
+  wrap.id = 'edit-client-modal';
+  wrap.innerHTML = `
+    <div class="modal-card">
+      <div class="modal-handle"></div>
+      <h3 style="margin:0 0 14px; color:var(--acai-900);">Editar cliente</h3>
+      <div id="edit-client-error"></div>
+      <div class="field">
+        <label>Nome</label>
+        <input id="edit-name" type="text" value="${escapeHtml(c.name)}" disabled style="opacity:.6; background:var(--coco-200); cursor:not-allowed;">
+      </div>
+      <div class="field">
+        <label>PIN cadastrado <span style="font-weight:400; opacity:.7;">(caso o cliente esqueça)</span></label>
+        <input id="edit-pin-display" type="text" value="${escapeHtml(c.pin || '----')}" disabled style="opacity:.6; background:var(--coco-200); cursor:not-allowed; letter-spacing:.3em; font-weight:700;">
+      </div>
+      <div class="field">
+        <label>Pontos (saldo)</label>
+        <input id="edit-points" type="number" min="0" value="${c.points}">
+      </div>
+      <button class="btn btn-primary" id="save-client-edit">Salvar alterações</button>
+      <button class="btn btn-danger" id="delete-client-btn" style="margin-top:10px;">Excluir cliente</button>
+      <button class="btn btn-ghost" id="cancel-client-edit" style="margin-top:6px;">Cancelar</button>
+    </div>`;
+  document.body.appendChild(wrap);
+
+  document.getElementById('cancel-client-edit').addEventListener('click', closeEditClientModal);
+
+  document.getElementById('save-client-edit').addEventListener('click', async ()=>{
+    const points = parseInt(document.getElementById('edit-points').value, 10);
+    const errBox = document.getElementById('edit-client-error');
+    if(isNaN(points) || points < 0){
+      errBox.innerHTML = `<div class="error-box">Preencha os pontos corretamente.</div>`;
+      return;
+    }
+    const oldPoints = c.points;
+    if(points !== oldPoints){
+      c.history = c.history || [];
+      c.history.push({type: points > oldPoints ? 'earn' : 'redeem', label: 'Ajuste manual pelo admin', amount: Math.abs(points - oldPoints), ts: Date.now()});
+    }
+    c.points = points;
+    await saveClient(c);
+    closeEditClientModal();
+    showToast('Cliente atualizado', '✓');
+    render();
+  });
+
+  document.getElementById('delete-client-btn').addEventListener('click', ()=>{
+    openConfirmModal(
+      'Excluir cliente',
+      `Tem certeza que deseja excluir "${c.name}"? Essa ação não pode ser desfeita.`,
+      async ()=>{
+        await removeClient(c.id);
+        closeModal();
+        closeEditClientModal();
+      }
+    );
+  });
+}
+function closeEditClientModal(){
+  const m = document.getElementById('edit-client-modal');
+  if(m) m.remove();
+}
+
+async function removeClient(clientId){
+  const c = state.clients[clientId];
+  if(!c) return;
+  delete state.clients[clientId];
+  await window.storage.delete('client:'+clientId, true).catch(()=>{});
+  showToast('Cliente excluído', '🗑️');
+  render();
+}
+
+// ---------------- edit reward modal ----------------
+function openEditRewardModal(rewardId){
+  const r = state.rewards.find(x=>x.id===rewardId);
+  if(!r) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-bg';
+  wrap.id = 'edit-reward-modal';
+  wrap.innerHTML = `
+    <div class="modal-card">
+      <div class="modal-handle"></div>
+      <h3 style="margin:0 0 14px; color:var(--acai-900);">Editar recompensa</h3>
+      <div class="field">
+        <label>Nome</label>
+        <input id="edit-reward-name" type="text" value="${escapeHtml(r.name)}">
+      </div>
+      <div class="field">
+        <label>Custo em pontos</label>
+        <input id="edit-reward-cost" type="number" min="1" value="${r.cost}">
+      </div>
+      <button class="btn btn-primary" id="save-reward-edit">Salvar alterações</button>
+      <button class="btn btn-ghost" id="cancel-reward-edit" style="margin-top:6px;">Cancelar</button>
+    </div>`;
+  document.body.appendChild(wrap);
+  document.getElementById('cancel-reward-edit').addEventListener('click', closeEditRewardModal);
+  document.getElementById('save-reward-edit').addEventListener('click', async ()=>{
+    const name = document.getElementById('edit-reward-name').value.trim();
+    const cost = parseInt(document.getElementById('edit-reward-cost').value, 10);
+    if(!name || !cost || cost <= 0) return;
+    r.name = name;
+    r.cost = cost;
+    await saveRewards();
+    closeEditRewardModal();
+    showToast('Recompensa atualizada', '✓');
+    render();
+  });
+}
+function closeEditRewardModal(){
+  const m = document.getElementById('edit-reward-modal');
+  if(m) m.remove();
+}
+
+// ---------------- simple confirm modal ----------------
+let modalResolveFn = null;
+function openConfirmModal(title, msg, onConfirm){
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-bg center';
+  wrap.id = 'confirm-modal';
+  wrap.innerHTML = `
+    <div class="modal-card">
+      <h3 style="margin:0 0 8px; color:var(--acai-900);">${title}</h3>
+      <p style="font-size:14px; color:var(--acai-700); margin:0 0 18px;">${msg}</p>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-secondary" id="modal-cancel">Cancelar</button>
+        <button class="btn btn-primary" id="modal-confirm">Confirmar</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  document.getElementById('modal-cancel').addEventListener('click', closeModal);
+  document.getElementById('modal-confirm').addEventListener('click', onConfirm);
+}
+function closeModal(){
+  const m = document.getElementById('confirm-modal');
+  if(m) m.remove();
+}
+
+// ========================= INIT =========================
+(async function init(){
+  render();
+  await loadAllData();
+  render();
+  if(state.view === 'client-dash') setTimeout(paintClientQr, 30);
+})();
+</script>
+</body>
+</html>
